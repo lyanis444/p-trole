@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Science Expo 2027 — Carte des Catastrophes Pétrolières &amp; Bactéries Dépolluantes</title>
+    <meta
+      name="description"
+      content="Carte interactive mondiale des plus grandes catastrophes pétrolières maritimes et découverte des bactéries dépolluantes sélectives — Projet Science Expo 2027."
+    />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Top Floating Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2" opacity="0.35" />
+            <path
+              d="M16 5C16 5 9 13.5 9 18.8C9 22.8 12.1 26 16 26C19.9 26 23 22.8 23 18.8C23 13.5 16 5 16 5Z"
+              fill="currentColor"
+            />
+            <circle cx="13.5" cy="19.5" r="2" fill="#04121d" />
+            <circle cx="18.5" cy="17" r="1.4" fill="#04121d" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-eyebrow">Science Expo 2027</div>
+          <h1 class="brand-title">Marées Noires &amp; Bactéries Dépolluantes</h1>
+        </div>
+      </div>
+
+      <div class="top-stats" aria-label="Statistiques globales">
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-count">13</span>
+          <span class="stat-label">Catastrophes</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-tonnes">1,58 M t</span>
+          <span class="stat-label">Pétrole déversé</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-toggle-list" class="btn btn-ghost" type="button" title="Afficher ou masquer la liste">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+          <span>Liste</span>
+        </button>
+
+        <button id="btn-open-bacteria" class="btn btn-bio" type="button">
+          <span class="bio-dot" aria-hidden="true"></span>
+          <span>La Solution Bactérienne</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Full-Viewport Interactive Map Container -->
+    <main class="app-stage">
+      <div id="map" role="application" aria-label="Carte du monde des catastrophes pétrolières"></div>
+
+      <!-- Left Collapsible Sidebar: Filters & Shipwreck List -->
+      <aside id="sidebar" class="sidebar" aria-label="Liste des catastrophes pétrolières">
+        <div class="sidebar-header">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.5" y1="16.5" x2="21" y2="21" />
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Rechercher un pétrolier, un océan..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-row" role="group" aria-label="Filtrer les catastrophes">
+            <button class="chip active" data-filter="all" type="button">Toutes</button>
+            <button class="chip" data-filter="tanker" type="button">Pétroliers</button>
+            <button class="chip" data-filter="major" type="button">&gt; 50 000 t</button>
+          </div>
+
+          <div class="region-row" role="group" aria-label="Zoom rapide par région">
+            <button class="region-btn active" data-region="world" type="button">Monde</button>
+            <button class="region-btn" data-region="europe" type="button">Europe</button>
+            <button class="region-btn" data-region="americas" type="button">Amériques</button>
+            <button class="region-btn" data-region="africa" type="button">Afrique</button>
+            <button class="region-btn" data-region="asia-indian" type="button">Asie &amp; Océanie</button>
+          </div>
+        </div>
+
+        <div class="sidebar-sort">
+          <span id="list-counter">13 catastrophes affichées</span>
+          <select id="sort-select" aria-label="Trier les catastrophes">
+            <option value="tonnes-desc">Plus gros volume</option>
+            <option value="year-desc">Plus récentes</option>
+            <option value="year-asc">Plus anciennes</option>
+          </select>
+        </div>
+
+        <ul id="spill-list" class="spill-list"></ul>
+      </aside>
+
+      <!-- Floating Bottom-Left Map Legend & Style Switcher -->
+      <div class="map-controls-floating">
+        <div class="map-style-switcher" role="group" aria-label="Style de carte">
+          <button class="style-btn active" data-basemap="ocean" type="button">Océans</button>
+          <button class="style-btn" data-basemap="dark" type="button">Sombre</button>
+          <button class="style-btn" data-basemap="satellite" type="button">Satellite</button>
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-title">Volume déversé</span>
+          <div class="legend-items">
+            <span class="legend-item"><i class="dot dot-extreme"></i> &gt; 120 000 t</span>
+            <span class="legend-item"><i class="dot dot-high"></i> 30 000 – 120 000 t</span>
+            <span class="legend-item"><i class="dot dot-medium"></i> &lt; 30 000 t</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Hint Banner at Bottom Center -->
+      <div id="map-hint" class="map-hint">
+        Cliquez sur un point rouge ou orange sur la carte pour voir les photos et l'histoire du naufrage
+      </div>
+
+      <!-- Right Detail Drawer (Opens on Marker Click) -->
+      <aside id="detail-drawer" class="detail-drawer" aria-hidden="true" aria-label="Détails de la catastrophe">
+        <button id="btn-close-drawer" class="drawer-close" type="button" aria-label="Fermer la fiche">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+
+        <div id="drawer-content" class="drawer-content">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </aside>
+    </main>
+
+    <!-- Full-Screen Photo Lightbox -->
+    <div id="lightbox" class="lightbox" aria-hidden="true" role="dialog" aria-label="Galerie photo plein écran">
+      <button id="lightbox-close" class="lightbox-btn lightbox-close" type="button" aria-label="Fermer la photo">
+        &times;
+      </button>
+      <button id="lightbox-prev" class="lightbox-btn lightbox-nav lightbox-prev" type="button" aria-label="Photo précédente">
+        &#8249;
+      </button>
+      <figure class="lightbox-figure">
+        <img id="lightbox-img" src="" alt="" />
+        <figcaption id="lightbox-caption"></figcaption>
+      </figure>
+      <button id="lightbox-next" class="lightbox-btn lightbox-nav lightbox-next" type="button" aria-label="Photo suivante">
+        &#8250;
+      </button>
+    </div>
+
+    <!-- Bioremediation / Bacteria Scientific Modal -->
+    <div
+      id="bacteria-modal"
+      class="modal-backdrop"
+      aria-hidden="true"
+      role="dialog"
+      aria-labelledby="bacteria-modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="modal-eyebrow">Projet Science Expo 2027 — Bioremédiation Marine</span>
+            <h2 id="bacteria-modal-title">Comment la bactérie élimine le pétrole sans toucher à la vie marine</h2>
+          </div>
+          <button id="btn-close-bacteria" class="modal-close" type="button" aria-label="Fermer">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Interactive Canvas Simulator -->
+          <section class="sim-section">
+            <div class="sim-header">
+              <div>
+                <h3>Simulateur interactif de dépollution bactérienne</h3>
+                <p id="sim-context-label">
+                  Observez la bactérie cibler uniquement la nappe de pétrole tout en laissant poissons et plantes aquatiques 100% intacts.
+                </p>
+              </div>
+              <div class="sim-controls">
+                <button id="btn-sim-start" class="btn btn-bio" type="button">
+                  Libérer les bactéries
+                </button>
+                <button id="btn-sim-reset" class="btn btn-ghost" type="button">
+                  Réinitialiser
+                </button>
+              </div>
+            </div>
+
+            <div class="sim-canvas-wrap">
+              <canvas id="bio-canvas" width="840" height="300"></canvas>
+              <div class="sim-overlay-badges">
+                <div class="sim-badge sim-badge-oil">
+                  <span>Pétrole restant</span>
+                  <strong id="sim-oil-pct">100%</strong>
+                </div>
+                <div class="sim-badge sim-badge-day">
+                  <span>Temps écoulé</span>
+                  <strong id="sim-day">Jour 0</strong>
+                </div>
+                <div class="sim-badge sim-badge-safe">
+                  <span>Faune &amp; Flore</span>
+                  <strong>100% Intactes ✓</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="sim-legend">
+              <span><i class="sim-dot sim-dot-oil"></i> Nappe de pétrole (hydrocarbures)</span>
+              <span><i class="sim-dot sim-dot-bio"></i> Bactéries dépolluantes</span>
+              <span><i class="sim-dot sim-dot-co2"></i> Micro-bulles d'eau &amp; CO₂</span>
+              <span><i class="sim-dot sim-dot-life"></i> Poissons &amp; algues préservés</span>
+            </div>
+          </section>
+
+          <!-- 3-Step Scientific Explanation -->
+          <section class="science-steps">
+            <article class="step-card">
+              <div class="step-num">01</div>
+              <h4>Reconnaissance ciblée</h4>
+              <p>
+                Certaines bactéries marines dites <strong>hydrocarbonoclastes</strong> (comme
+                <em>Alcanivorax borkumensis</em>) repèrent les hydrocarbures du pétrole et libèrent des
+                <strong>biosurfactants</strong> naturels qui fragmentent la nappe en fines micro-gouttelettes.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <div class="step-num">02</div>
+              <h4>Digestion en eau &amp; CO₂</h4>
+              <p>
+                Grâce à des enzymes spécialisées (les <em>alcane hydroxylases</em>), les bactéries découpent
+                les chaînes de carbone du pétrole pour s'en nourrir et les transforment en éléments inoffensifs :
+                <strong>eau (H₂O)</strong>, <strong>CO₂</strong> et biomasse naturelle.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <div class="step-num">03</div>
+              <h4>Zéro impact sur la faune et la flore</h4>
+              <p>
+                Leurs enzymes fonctionnent comme une <strong>clé unique</strong> : elles ne reconnaissent que les
+                liaisons chimiques du pétrole, jamais les cellules des poissons, oiseaux, algues ou plantes marines.
+                Une fois le pétrole disparu, la population de bactéries diminue naturellement.
+              </p>
+            </article>
+          </section>
+
+          <!-- Scientific Images Strip -->
+          <section class="science-gallery" id="science-gallery">
+            <!-- Populated from BACTERIA_PROJECT.scienceImages -->
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
+
